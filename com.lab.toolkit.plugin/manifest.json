@@ -1,0 +1,163 @@
+{
+  "name": "lab's Toolkit",
+  "uuid": "com.lab.toolkit",
+  "version": "0.0.1",
+  "author": "labm0nkey",
+  "entry": "backend/plugin.cjs",
+  "description": "Collection of dynamic state controls for Flexbar",
+  "repo": "https://github.com/labmonkey/flexbar-lab-toolkit",
+  "sdk": {
+    "version": "1.0.0"
+  },
+  "software": {
+    "minimumVersion": "1.0.0"
+  },
+  "os": [
+    {
+      "platform": "mac",
+      "minimumVersion": "10.15"
+    },
+    {
+      "platform": "windows",
+      "minimumVersion": "10"
+    }
+  ],
+  "device": [
+    {
+      "name": "flexbar",
+      "version": "1.0.0"
+    }
+  ],
+  "configPage": "plugin_configPage",
+  "shortcuts": ["CommandOrControl+F1"],
+  "keyLibrary": {
+    "title": "lab's Toolkit",
+    "style": {
+      "icon": "mdi mdi-toolbox"
+    },
+    "children": [
+      {
+        "title": "$VolumeSlider.Title",
+        "tip": "$VolumeSlider.Tip",
+        "cid": "com.lab.toolkit.volumeslider",
+        "config": {
+          "keyType": "slider"
+        },
+        "style": {
+          "icon": "mdi mdi-volume-source",
+          "width": 300,
+          "showIcon": false,
+          "slider": {
+            "color": "#ffffff",
+            "width": 260,
+            "format": "%.0f",
+            "min": 0,
+            "max": 100,
+            "decimals": 0
+          }
+        },
+        "data": {
+          "device": ""
+        }
+      },
+      {
+        "title": "$OnOffScript.Title",
+        "tip": "$OnOffScript.Tip",
+        "cid": "com.lab.toolkit.onoffscript",
+        "config": {
+          "keyType": "multiState"
+        },
+        "style": {
+          "icon": "mdi mdi-power",
+          "width": 120,
+          "multiStyle": [
+            {
+              "icon": "mdi mdi-power-off",
+              "bgColor": "#d81b43"
+            },
+            {
+              "icon": "mdi mdi-power",
+              "bgColor": "#05a045"
+            }
+          ]
+        },
+        "data": {
+            "statusName": "",
+            "group_enabled": false,
+            "group_name": "",
+            "windows_enabled": false,
+            "windows_actionCommand": "",
+            "windows_statusCommand": "",
+            "macos_enabled": false,
+            "macos_actionCommand": "",
+            "macos_statusCommand": "",
+            "linux_enabled": false,
+            "linux_actionCommand": "",
+            "linux_statusCommand": ""
+        }
+      },
+      {
+        "title": "$MediaPlayer.Title",
+        "tip": "$MediaPlayer.Tip",
+        "cid": "com.lab.toolkit.mediaplayer",
+        "config": {
+          "keyType": "directDraw"
+        },
+        "style": {
+          "icon": "mdi mdi-multimedia",
+          "width": 120
+        },
+        "data": {}
+      }
+    ]
+  },
+  "local": {
+    "en": {
+      "APITest": {
+        "Title": "API Test",
+        "Tip": "Test all APIs of FlexDesigner SDK",
+        "UI": {
+          "Title": "API Test Page",
+          "Description": "Click the button to run tests. The results will be displayed in the box above.",
+          "TestResults": "Test Results",
+          "TestItemDescriptions": {
+            "sendToBackend": "Sends a message to the backend and receives a response.",
+            "Backend API Test": "Tests all backend APIs.",
+            "Logger Test": "Tests various logging methods (debug, info, warn, error).",
+            "getConfig": "Get the configuration of plugin.",
+            "setConfig": "Set the configuration of plugin.",
+            "getAppInfo": "Retrieves application version and platform information.",
+            "saveFile": "Saves a file to the app's data path.",
+            "openFile": "Opens a file previously saved to the app's data path.",
+            "getOpenedWindows": "Retrieves a list of opened windows in the application.",
+            "getDeviceStatus": "Fetches the current device status.",
+            "pickColor": "Allows the user to select a color and returns the hex value.",
+            "takeScreenshot": "Captures a screenshot and provides metadata (base64 and bounds).",
+            "showSnackbarMessage": "Displays a snackbar message with a custom message.",
+            "dialog.showOpenDialog": "Opens a dialog to select a directory to open.",
+            "dialog.showSaveDialog": "Opens a dialog to select a location to save a file.",
+            "dialog.showMessageBox": "Displays a message box with custom message.",
+            "dialog.showErrorBox": "Displays an error box with a message.",
+            "app.getAppPath": "Retrieves the path where the app is installed.",
+            "app.getPath": "Gets a specific path (e.g., appData) used by the app.",
+            "screen.getCursorScreenPoint": "Fetches the current cursor position on the screen.",
+            "screen.getPrimaryDisplay": "Retrieves information about the primary screen display.",
+            "screen.getAllDisplays": "Gets information about all connected screen displays."
+          }
+        }
+      },
+      "OnOffScript": {
+        "Title": "On/Off Script Button",
+        "Tip": "Button with On/Off state based on a script result"
+      },
+      "VolumeSlider": {
+        "Title": "Volume Slider",
+        "Tip": "Volume Slider that can be attached to a Device or App"
+      },
+      "MediaPlayer": {
+        "Title": "Media Player",
+        "Tip": "Display what is now playing in your system"
+      }
+    }
+  }
+}

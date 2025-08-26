@@ -213,8 +213,10 @@ export default {
      */
     async testGetConfig() {
       try {
+        // List all devices
+        const devices = SoundMixer.devices;
         const config = await this.$fd.getConfig();
-        return JSON.stringify(config, null, 2);
+        return JSON.stringify(devices, null, 2);
       } catch (error) {
         return `Error: ${error.message}`;
       }

@@ -41,6 +41,6 @@ npm run dev
 
 ```
 npm run build
-npm run plugin:pack --path com.eniac.example.plugin
+npm run plugin:pack --path com.lab.toolkit.plugin
 ```
 

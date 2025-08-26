@@ -1,5 +1,5 @@
-import commonjs from "@rollup/plugin-commonjs";
 import nodeResolve from "@rollup/plugin-node-resolve";
+import commonjs from "@rollup/plugin-commonjs";
 import terser from "@rollup/plugin-terser";
 import path from "node:path";
 import url from "node:url";
@@ -7,7 +7,7 @@ import json from '@rollup/plugin-json';
 import { glob } from 'glob'
 import fs from 'node:fs';
 const isWatching = !!process.env.ROLLUP_WATCH;
-const flexPlugin = "com.eniac.example.plugin";
+const flexPlugin = "com.lab.toolkit.plugin";
 
 /**
  * @type {import('rollup').RollupOptions}
@@ -24,6 +24,7 @@ const config = {
 	},
 	plugins: [
 		json(),
+		commonjs(),
 		{
 			name: "watch-externals",
 			buildStart: function () {
@@ -39,14 +40,13 @@ const config = {
 			exportConditions: ["node"],
 			preferBuiltins: true
 		}),
-		commonjs(),
 		!isWatching && terser(),
-		{
-			name: "emit-module-package-file",
-			generateBundle() {
-				this.emitFile({ fileName: "package.json", source: `{ "type": "module" }`, type: "asset" });
-			}
-		},
+		// {
+		// 	name: "emit-module-package-file",
+		// 	generateBundle() {
+		// 		this.emitFile({ fileName: "package.json", source: `{ "type": "module" }`, type: "asset" });
+		// 	}
+		// },
 		{
 			name: "copy-package-json",
 			writeBundle: async () => {
@@ -57,7 +57,8 @@ const config = {
 						"version": "1.0.0",
 						"private": true,
 						"dependencies": {
-							"@napi-rs/canvas": "*"
+							"@napi-rs/canvas": "*",
+							"native-sound-mixer": "*"
 						}
 					};
 					
@@ -70,13 +71,40 @@ const config = {
 					console.error('Error generating package.json:', err);
 				}
 			}
-		}
+		},
+		// {
+		// 	name: "copy-native-modules",
+		// 	writeBundle: async () => {
+		// 		try {
+		// 			// Ensure target directory exists
+		// 			const addonsDir = path.join(flexPlugin, 'backend', 'addons');
+		// 			if (!fs.existsSync(addonsDir)) {
+		// 				fs.mkdirSync(addonsDir, { recursive: true });
+		// 			}
+					
+		// 			// Copy native-sound-mixer .node file
+		// 			const nodeModulesPath = path.join(process.cwd(), 'node_modules', 'native-sound-mixer');
+		// 			const nativeFiles = glob.sync(path.join(nodeModulesPath, '**/*.node'));
+					
+		// 			for (const file of nativeFiles) {
+		// 				const fileName = path.basename(file);
+		// 				const destPath = path.join(addonsDir, fileName);
+		// 				fs.copyFileSync(file, destPath);
+		// 				console.log(`Copied native module: ${fileName}`);
+		// 			}
+		// 		} catch (err) {
+		// 			console.error('Error copying native modules:', err);
+		// 		}
+		// 	}
+		// }
 	],
 	external: [
 		// Exclude all native modules and node built-in modules
 		'@napi-rs/canvas',
 		'fs', 'path', 'os', 'util',
-		/^node:/
+		'native-sound-mixer', 
+		/^node:/,
+		/\.node$/
 	]
 };
 
