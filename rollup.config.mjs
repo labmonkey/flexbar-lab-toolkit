@@ -58,7 +58,8 @@ const config = {
 						"private": true,
 						"dependencies": {
 							"@napi-rs/canvas": "*",
-							"native-sound-mixer": "*"
+							"native-sound-mixer": "*",
+							"vuedraggable": "*"
 						}
 					};
 					

@@ -24,9 +24,8 @@
     "rollup": "^4.0.2"
   },
   "dependencies": {
-    "@eniac/flexdesigner": "^1.0.5",
+    "@eniac/flexdesigner": "1.0.7",
     "@napi-rs/canvas": "^0.1.65",
-    "native-sound-mixer": "^3.4.5-win",
-    "vue": "^3.4.21"
+    "native-sound-mixer": "^3.4.5-win"
   }
 }

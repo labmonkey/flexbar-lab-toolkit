@@ -37,6 +37,25 @@
     },
     "children": [
       {
+          "title": "$DynamicKey.Title",
+          "tip": "$DynamicKey.Tip",
+          "cid": "com.lab.toolkit.dynamic",
+          "config": {
+              "keyType": "dynamic",
+              "platform": [
+                  "windows",
+                  "mac"
+              ]
+          },
+          "style": {
+              "icon": "mdi mdi-contain",
+              "width": 240
+          },
+          "data": {
+              "subkeyNum": 0
+          }
+      },
+      {
         "title": "$VolumeSlider.Title",
         "tip": "$VolumeSlider.Tip",
         "cid": "com.lab.toolkit.volumeslider",
@@ -85,15 +104,10 @@
             "statusName": "",
             "group_enabled": false,
             "group_name": "",
-            "windows_enabled": false,
-            "windows_actionCommand": "",
-            "windows_statusCommand": "",
-            "macos_enabled": false,
-            "macos_actionCommand": "",
-            "macos_statusCommand": "",
-            "linux_enabled": false,
-            "linux_actionCommand": "",
-            "linux_statusCommand": ""
+            "command_action": "",
+            "command_status": "",
+            "interval_enabled": false,
+            "interval_value": 0
         }
       },
       {

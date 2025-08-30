@@ -1,104 +1,205 @@
-const { exec } = require('child_process');
-const common = require('../utils/common');
+const { exec } = require("child_process");
+const util = require("util");
+const execPromise = util.promisify(exec);
 const { plugin, logger } = require("@eniac/flexdesigner");
+const os = require("os");
 
-class OnOffScript  {
+logger.level = "info";
 
-    constructor() {
-        this.groups = {};
+class OnOffScript {
+  groups = [];
+  intervals = {};
+
+  getName() {
+    return "com.lab.toolkit.onoffscript";
+  }
+
+  async onInit(payload) {
+    const key = new OnOffScriptKey(payload.serialNumber, payload.data.key);
+    logger.info("Calling onInit inside " + this.getName(), logger.isDebugEnabled() ? payload : key.getUid());
+
+    await this.#getHomePath();
+
+    if (key.isGrouped()) {
+      this.#addKeyToGroup(key);
     }
 
-    getName() {
-        return "com.lab.toolkit.onoffscript";
+    const command = key.getStatusCommand();
+    if (command) {
+      this.#stopKeyStatusInterval(key);
+      const fullCommand = this.#prepareCommand(command);
+
+      logger.info("Executing command:", fullCommand);
+      exec(fullCommand, (error, stdout, stderr) => {
+        if (error) {
+          logger.debug(`Key '${key.getUid()}' should not be in active state`);
+          key.setOffState();
+          return;
+        } else {
+          logger.debug(`Key '${key.getUid()}' should be in active state`);
+          key.setOnState();
+        }
+        this.#startKeyStatusInterval(key);
+      });
     }
-    
-    onInit(payload) {
-        const keyUid = payload.data.key.uid
-        logger.info('Calling onInit inside ' + this.getName(), logger.isDebugEnabled() ? payload : keyUid)
+  }
 
-        const serialNumber = payload.serialNumber
-        const groupEnabled = payload.data.key.data.group_enabled
-        const groupName = payload.data.key.data.group_name
+  async onPress(payload) {
+    const key = new OnOffScriptKey(payload.serialNumber, payload.data.key);
+    logger.info("Calling onPress inside " + this.getName(), logger.isDebugEnabled() ? payload : key.getUid());
 
-        if (groupEnabled && groupName) {
-            if (!this.groups[groupName]) {
-                this.groups[groupName] = {};
+    const command = key.getActionCommand();
+    if (command) {
+      this.#stopKeyStatusInterval(key);
+      const fullCommand = this.#prepareCommand(command);
+
+      try {
+        logger.info("Executing command:", fullCommand);
+        const { stdout, stderr } = await execPromise(fullCommand);
+        if (key.isGrouped()) {
+          for (const groupKey of this.groups[key.getGroupName()]) {
+            if (groupKey.getUid() == key.getUid()) {
+              groupKey.setOnState();
+            } else {
+              groupKey.setOffState();
             }
-            this.groups[groupName][keyUid] = payload.data.key
+          }
+        } else {
+          key.setOnState();
         }
+      } catch (error) {
+        if (!key.isGrouped()) {
+          key.setOffState();
+        }
+      } finally {
+        this.#startKeyStatusInterval(key);
+      }
+    }
+  }
 
-        var commandString = null
+  async onMessage(payload) {
+    logger.info("Calling onMessage inside " + this.getName(), logger.isDebugEnabled() ? payload : "");
+    const action = payload.action;
+    if (action === "getHomePath") {
+      return await this.#getHomePath();
+    }
+  }
 
-        if (common.platform.isWindows() && payload.data.key.data.windows_statusCommand) {
-            commandString = payload.data.key.data.windows_statusCommand
-        }
-        else if (common.platform.isMacos() && payload.data.key.data.mac_statusCommand) {
-            commandString = payload.data.key.data.mac_statusCommand
-        }
-        else if (common.platform.isLinux() && payload.data.key.data.linux_statusCommand) {
-            commandString = payload.data.key.data.linux_statusCommand
-        }
-
-        if(commandString) {
-            const statusName = payload.data.key.data.statusName.trim()
-            logger.info("Executing command:", commandString)
-            exec(commandString, (error, stdout, stderr) => {
-                plugin.setMultiState(serialNumber, payload.data.key, stdout.trim() === statusName ? this.stateOn() : this.stateOff());
-            });
-        }
+  #addKeyToGroup(key) {
+    if (!this.groups[key.getGroupName()]) {
+      this.groups[key.getGroupName()] = [];
     }
 
-    onPress(payload) {
-        const keyUid = payload.data.key.uid
-        logger.level = 'info'
-        logger.info('Calling onPress inside ' + this.getName(), logger.isDebugEnabled() ? payload : keyUid);
-        const serialNumber = payload.serialNumber
-        const groupEnabled = payload.data.key.data.group_enabled
-        const groupName = payload.data.key.data.group_name
-        var commandString = null
+    const existingIndex = this.groups[key.getGroupName()].findIndex(
+      (existingKey) => existingKey.getUid() === key.getUid()
+    );
+    if (existingIndex !== -1) {
+      this.groups[key.getGroupName()][existingIndex] = key;
+    } else {
+      this.groups[key.getGroupName()].push(key);
+    }
+  }
 
-        if (common.platform.isWindows() && payload.data.key.data.windows_actionCommand) {
-            commandString = payload.data.key.data.windows_actionCommand
+  #stopKeyStatusInterval(key) {
+    if (!key.isInterval()) {
+      return;
+    }
+    if (this.intervals && this.intervals[key.getUid()] !== undefined) {
+      logger.debug(`Stopping interval for '${key.getUid()}'`);
+      clearInterval(this.intervals[key.getUid()]);
+    }
+  }
+
+  #startKeyStatusInterval(key) {
+    if (!key.isInterval()) {
+      return;
+    }
+    this.#stopKeyStatusInterval(key);
+    logger.debug(`Starting interval for '${key.getUid()}'`);
+    const command = this.#prepareCommand(key.getStatusCommand());
+    const intervalId = setInterval(() => {
+      exec(command, (error, stdout, stderr) => {
+        if (error) {
+          logger.debug(`Key '${key.getUid()}' should not be in active state`);
+          key.setOffState();
+          return;
+        } else {
+          logger.debug(`Key '${key.getUid()}' should be in active state`);
+          key.setOnState();
         }
-        else if (common.platform.isMacos() && payload.data.key.data.mac_actionCommand) {
-            commandString = payload.data.key.data.mac_actionCommand
-        }
-        else if (common.platform.isLinux() && payload.data.key.data.linux_actionCommand) {
-            commandString = payload.data.key.data.linux_actionCommand
-        }
+      });
+    }, key.getIntervalValue());
+    this.intervals[key.getUid()] = intervalId;
+  }
 
-        logger.info("Executing command:", commandString);
-        if(commandString) {
-            exec(commandString, (error, stdout, stderr) => {
-                if (groupEnabled && groupName) {
-                    for (const [uid, groupKey] of Object.entries(this.groups[groupName])) {
-                        logger.info(uid, keyUid, uid == keyUid)
-                        this.setState(serialNumber, groupKey, uid == keyUid ? this.stateOn() : this.stateOff());
-                    }
-                }
-                this.setState(serialNumber, payload.data.key, this.stateOn());
-                logger.info("Finished executing command");
-            });
-        }
-    }
+  #prepareCommand(command) {
+    command = command.replace("$HOME", this.homePath);
+    return command;
+  }
 
-    setState(serialNumber, key, state) {
-        logger.info("Setting state:", key.uid, state)
-        plugin.setMultiState(serialNumber, key, state);
+  async #getHomePath() {
+    if (!this.homePath) {
+      const config = await plugin.getConfig();
+      this.homePath = config?.homePath || process.env.LAB_TOOLKIT_SCRIPT_HOME || os.homedir();
     }
-    
-    onMessage(payload) {
-        const keyUid = payload.data.key.uid
-        logger.info('Calling onMessage inside ' + this.getName(), logger.isDebugEnabled() ? payload : keyUid)
-    }
+    return this.homePath;
+  }
+}
 
-    stateOn() {
-        return 1;
-    }
+class OnOffScriptKey {
+  constructor(serialNumber, key) {
+    this.serialNumber = serialNumber;
+    this.key = key;
+  }
 
-    stateOff() {
-        return 0;
-    }
+  getUid() {
+    return this.key.uid;
+  }
+
+  getIntervalValue() {
+    return this.key.data.interval_value;
+  }
+
+  isInterval() {
+    return this.key.data.interval_enabled && this.key.data.interval_value;
+  }
+
+  isGrouped() {
+    return this.key.data.group_enabled && this.key.data.group_name;
+  }
+
+  getGroupName() {
+    return this.key.data.group_name;
+  }
+
+  setOnState() {
+    this.#setKeyState(this.key, this.#stateOn());
+  }
+
+  setOffState() {
+    this.#setKeyState(this.key, this.#stateOff());
+  }
+
+  getStatusCommand() {
+    return this.key.data.command_status;
+  }
+
+  getActionCommand() {
+    return this.key.data.command_action;
+  }
+
+  #setKeyState(key, state) {
+    logger.debug("Setting state:", key.uid, state);
+    plugin.setMultiState(this.serialNumber, key, state);
+  }
+
+  #stateOn() {
+    return 1;
+  }
+
+  #stateOff() {
+    return 0;
+  }
 }
 
 module.exports = { OnOffScript };

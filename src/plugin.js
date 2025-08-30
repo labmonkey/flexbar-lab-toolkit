@@ -11,7 +11,7 @@ const { AudioService } = require("./audio_service");
 const { PlatformService } = require("./utils/common");
 const common = require("./utils/common");
 
-// logger.level = 'info'
+logger.level = 'info'
 
 const plugins = [
   new OnOffScript(),
@@ -68,8 +68,8 @@ async function testAPIs() {
 //       "This is an error message"
 //     )
 //   );
-//   logger.info("app.getAppPath", await plugin.electronAPI("app.getAppPath"));
-//   logger.info("app.getPath", await plugin.electronAPI("app.getPath", "temp"));
+   logger.info("app.getAppPath", await plugin.electronAPI("app.getAppPath"));
+   logger.info("app.getPath", await plugin.electronAPI("app.getPath", "temp"));
 //   logger.info(
 //     "screen.getCursorScreenPoint",
 //     await plugin.electronAPI("screen.getCursorScreenPoint")
@@ -106,7 +106,7 @@ plugin.on("ui.message", async (payload) => {
   const plugin = plugins.find((plugin) => plugin.getName() == payload.cid);
 
   if (plugin) {
-    return plugin.onMessage(payload);
+    return await plugin.onMessage(payload);
   }
 });
 
@@ -173,22 +173,22 @@ plugin.on("ui.message", async (payload) => {
  * }
  */
 plugin.on("plugin.alive", async (payload) => {
-  logger.info("Received plugin.alive:", logger.isDebugEnabled() ? payload : payload.data.key.uid);
+  logger.info("Received plugin.alive:", logger.isDebugEnabled() ? payload : payload.keys.length + ' keys');
 
-  const appInfo = await plugin.getAppInfo();
+  if (!common.platform) {
+    const appInfo = await plugin.getAppInfo();
+    common.platform = new PlatformService(appInfo.platform);
+  }
 
-  common.platform = new PlatformService(appInfo.platform);
-
-  payload.keys.forEach((key) => {
-    plugins
-      .find((p) => p.getName() == key.cid)
-      ?.onInit({
-        serialNumber: payload.serialNumber,
-        data: {
-          key: key,
-        },
-      })
-  });
+  for (const key of payload.keys) {
+    const targetPlugin = plugins.find((p) => p.getName() == key.cid);
+    await targetPlugin.onInit({
+      serialNumber: payload.serialNumber,
+      data: {
+        key: key
+      },
+    })
+  }
 });
 
 /**
@@ -199,20 +199,24 @@ plugin.on("plugin.alive", async (payload) => {
  *  data
  * }
  */
-plugin.on("plugin.data", (payload) => {
+plugin.on("plugin.data", async (payload) => {
   logger.info("Received plugin.data:", logger.isDebugEnabled() ? payload : payload.data.key.uid);
 
-  plugins
-    .find((plugin) => plugin.getName() == payload.data.key.cid)
-    ?.onPress(payload);
+  const targetPlugin = plugins.find((plugin) => plugin.getName() == payload.data.key.cid);
 
+  if (targetPlugin && targetPlugin.onPress) {
+    await targetPlugin.onPress(payload);
+  }
     
-  logger.info("Finished plugin.data");
+  logger.debug("Finished plugin.data");
   return {
-    status: "success",
-    dirtyhack: 0
-    // message: "test"
+    // status: "",
+    message: ""
   };
 });
 
 plugin.start();
+
+
+// periodic status check
+// system.exit based status

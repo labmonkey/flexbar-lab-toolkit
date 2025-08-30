@@ -1,10 +1,10 @@
 <template>
     <v-container>
-        <v-card prepend-icon="mdi-pencil" title="My Plugin Config">
+        <v-card prepend-icon="mdi-pencil" title="On/Off Script Button">
             <v-card-text>
                 <v-row>
                     <v-col cols="12">
-                        <v-text-field v-model="modelValue.config.test" label="Test" outlined hide-details></v-text-field>
+                        <v-text-field v-model="modelValue.config.homePath" label="Home Path" outlined hide-details></v-text-field>
                     </v-col>
                 </v-row>
             </v-card-text>
